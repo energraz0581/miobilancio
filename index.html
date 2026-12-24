@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101b2d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MioBilancio</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17243a;--muted:#758198;--green:#14865b;--red:#d34e58;--blue:#3568d4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#101b2d;color:white;padding:22px 18px 25px;border-radius:0 0 24px 24px}
+header small{color:#bdc9dc}header h1{margin:4px 0 15px;font-size:23px}
+.balance{font-size:32px;font-weight:750;letter-spacing:-1px;margin:4px 0 16px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#ffffff16;padding:12px;border-radius:14px}.stat span{display:block;color:#c5d0e0;font-size:12px}.stat b{font-size:18px}
+main{padding:16px;max-width:680px;margin:auto}.tabs{display:flex;gap:8px;margin:0 0 14px;overflow:auto}.tab{border:0;border-radius:20px;padding:10px 15px;background:#e4eaf4;color:#40506a;font-weight:650}.tab.active{background:#dce7ff;color:#214eaa}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 18px #17243a0a}
+h2{font-size:17px;margin:0 0 13px}.muted{color:var(--muted);font-size:13px}
+button,.btn{border:0;border-radius:12px;padding:12px 14px;font-weight:700;background:var(--blue);color:white;font-size:15px}
+button.secondary{background:#edf1f7;color:#31415b}.actions{display:flex;gap:8px}.actions button{flex:1}
+input,select{width:100%;padding:12px;border:1px solid #dce3ed;border-radius:11px;background:white;font:inherit;color:var(--ink);margin:5px 0 11px}
+label{font-size:13px;color:#58657a;font-weight:650}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #edf0f5}.row:last-child{border:0}
+.amount.income{color:var(--green);font-weight:750}.amount.expense{color:var(--red);font-weight:750}
+.pill{font-size:11px;background:#eef2f8;color:#607089;padding:4px 8px;border-radius:20px}
+.progress{height:9px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;background:var(--blue);width:0}
+.barline{display:flex;align-items:center;gap:9px;margin:10px 0;font-size:13px}.barline span:first-child{width:90px}.barline .track{height:10px;background:#edf0f5;border-radius:10px;flex:1;overflow:hidden}.barline i{display:block;height:100%;background:#6089df}
+.hidden{display:none}.empty{text-align:center;color:var(--muted);padding:22px 5px}
+footer{text-align:center;color:#8a95a8;font-size:11px;padding:8px 0 24px}
+</style>
+</head>
+<body>
+<header>
+ <small>IL TUO RIEPILOGO</small><h1>MioBilancio</h1>
+ <div class="muted" style="color:#bdc9dc">Saldo del mese</div><div class="balance" id="balance">€ 0,00</div>
+ <div class="stats"><div class="stat"><span>ENTRATE</span><b id="income">€ 0,00</b></div><div class="stat"><span>USCITE</span><b id="expense">€ 0,00</b></div></div>
+</header>
+<main>
+ <nav class="tabs">
+  <button class="tab active" data-tab="home">Riepilogo</button><button class="tab" data-tab="moves">Movimenti</button><button class="tab" data-tab="budget">Budget</button><button class="tab" data-tab="charts">Grafici</button><button class="tab" data-tab="recurring">Ricorrenti</button>
+ </nav>
+ <section id="home">
+  <div class="card"><h2>Nuovo movimento</h2>
+   <div class="actions"><button onclick="setType('expense')" id="expenseBtn">＋ Uscita</button><button class="secondary" onclick="setType('income')" id="incomeBtn">＋ Entrata</button></div>
+   <form id="moveForm" style="margin-top:13px">
+    <input type="hidden" id="type" value="expense">
+    <label>Descrizione</label><input id="description" placeholder="Es. Spesa supermercato" required>
+    <label>Importo (€)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required>
+    <label>Categoria</label><select id="category"><option>Alimentari</option><option>Casa e bollette</option><option>Trasporti</option><option>Salute</option><option>Tempo libero</option><option>Stipendio</option><option>Altro</option></select>
+    <label>Data</label><input id="date" type="date" required>
+    <button type="submit" style="width:100%">Salva movimento</button>
+   </form>
+  </div>
+  <div class="card"><h2>Ultimi movimenti</h2><div id="recent"></div></div>
+ </section>
+ <section id="moves" class="hidden"><div class="card"><h2>Tutti i movimenti</h2><div id="allMoves"></div></div></section>
+ <section id="budget" class="hidden"><div class="card"><h2>Budget mensile</h2><label>Limite di spesa del mese (€)</label><input id="budgetInput" type="number" min="0" step="0.01" placeholder="Es. 1500"><button onclick="saveBudget()">Salva budget</button><div id="budgetView" style="margin-top:16px"></div></div></section>
+ <section id="charts" class="hidden"><div class="card"><h2>Entrate e uscite del mese</h2><div id="chartTotals"></div></div><div class="card"><h2>Uscite per categoria</h2><div id="categoryChart"></div></div></section>
+ <section id="recurring" class="hidden"><div class="card"><h2>Nuova voce ricorrente</h2><form id="recForm"><label>Descrizione</label><input id="recDesc" placeholder="Es. Abbonamento palestra" required><label>Importo (€)</label><input id="recAmount" type="number" min="0.01" step="0.01" required><label>Tipo</label><select id="recType"><option value="expense">Uscita</option><option value="income">Entrata</option></select><label>Frequenza</label><select id="recFreq"><option>Mensile</option><option>Settimanale</option><option>Annuale</option></select><button style="width:100%">Aggiungi ricorrenza</button></form></div><div class="card"><h2>Le tue ricorrenze</h2><div id="recList"></div><p class="muted">Le ricorrenze sono promemoria: non generano movimenti automatici.</p></div></section>
+ <footer>I dati restano salvati su questo dispositivo.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), euro=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n||0);
+let moves=JSON.parse(localStorage.getItem('mb_moves')||'[]'), recs=JSON.parse(localStorage.getItem('mb_recs')||'[]'), budget=Number(localStorage.getItem('mb_budget')||0);
+const today=new Date();$('date').value=today.toISOString().slice(0,10);
+function persist(){localStorage.setItem('mb_moves',JSON.stringify(moves));localStorage.setItem('mb_recs',JSON.stringify(recs));localStorage.setItem('mb_budget',budget);render()}
+function setType(t){$('type').value=t;$('expenseBtn').className=t==='expense'?'':'secondary';$('incomeBtn').className=t==='income'?'':'secondary';$('category').innerHTML=(t==='income'?['Stipendio','Rimborsi','Regali','Altro']:['Alimentari','Casa e bollette','Trasporti','Salute','Tempo libero','Auto','Altro']).map(x=>`<option>${x}</option>`).join('')}
+$('moveForm').addEventListener('submit',e=>{e.preventDefault();moves.unshift({id:Date.now(),type:$('type').value,description:$('description').value.trim(),amount:Number($('amount').value),category:$('category').value,date:$('date').value});$('description').value='';$('amount').value='';persist()});
+function monthMoves(){let m=today.toISOString().slice(0,7);return moves.filter(x=>x.date&&x.date.slice(0,7)===m)}
+function totals(arr){return arr.reduce((a,x)=>(a[x.type]+=x.amount,a),{income:0,expense:0})}
+function moveHtml(x){return `<div class="row"><div><b>${esc(x.description)}</b><div class="muted">${esc(x.category)} · ${esc(x.date||'')}</div></div><div style="text-align:right"><div class="amount ${x.type}">${x.type==='income'?'+':'−'} ${euro(x.amount)}</div><button class="secondary" style="padding:5px 9px;font-size:11px;margin-top:4px" onclick="delMove(${x.id})">Elimina</button></div></div>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function delMove(id){if(confirm('Eliminare questo movimento?')){moves=moves.filter(x=>x.id!==id);persist()}}
+function saveBudget(){budget=Math.max(0,Number($('budgetInput').value)||0);persist()}
+function render(){let arr=monthMoves(),t=totals(arr),bal=t.income-t.expense;$('balance').textContent=euro(bal);$('income').textContent=euro(t.income);$('expense').textContent=euro(t.expense);$('recent').innerHTML=moves.slice(0,5).map(moveHtml).join('')||'<div class="empty">Ancora nessun movimento.</div>';$('allMoves').innerHTML=moves.map(moveHtml).join('')||'<div class="empty">Nessun movimento registrato.</div>';
+$('budgetInput').value=budget||'';let pct=budget?Math.min(100,t.expense/budget*100):0;$('budgetView').innerHTML=budget?`<b>${euro(t.expense)} spesi su ${euro(budget)}</b><div class="progress"><i style="width:${pct}%"></i></div><div class="muted">${pct>=100?'Hai raggiunto o superato il budget.':`Ti restano ${euro(budget-t.expense)}.`}</div>`:'<div class="empty">Imposta un limite per monitorare le spese.</div>';
+let max=Math.max(t.income,t.expense,1);$('chartTotals').innerHTML=[['Entrate',t.income],['Uscite',t.expense]].map(([n,v])=>`<div class="barline"><span>${n}</span><div class="track"><i style="width:${v/max*100}%"></i></div><b>${euro(v)}</b></div>`).join('');
+let cats={};arr.filter(x=>x.type==='expense').forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);let cm=Math.max(...Object.values(cats),1);$('categoryChart').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="barline"><span>${esc(n)}</span><div class="track"><i style="width:${v/cm*100}%"></i></div><b>${euro(v)}</b></div>`).join('')||'<div class="empty">I grafici appariranno quando registrerai delle uscite.</div>';
+$('recList').innerHTML=recs.map((r,i)=>`<div class="row"><div><b>${esc(r.description)}</b><div class="muted">${r.freq} · ${r.type==='income'?'Entrata':'Uscita'}</div></div><div><b>${euro(r.amount)}</b><button class="secondary" onclick="delRec(${i})" style="display:block;padding:5px 9px;font-size:11px;margin-top:4px">Elimina</button></div></div>`).join('')||'<div class="empty">Nessuna ricorrenza impostata.</div>'}
+$('recForm').addEventListener('submit',e=>{e.preventDefault();recs.push({description:$('recDesc').value,amount:Number($('recAmount').value),type:$('recType').value,freq:$('recFreq').value});$('recDesc').value='';$('recAmount').value='';persist()});
+function delRec(i){recs.splice(i,1);persist()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['home','moves','budget','charts','recurring'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))}));
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body></html>
